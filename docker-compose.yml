@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    ports:
+      - "8080:8080"  # Map host 8080 to container 80
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - app_blue
+      - app_green
+    restart: always
+
+  app_blue:
+    image: ${BLUE_IMAGE}
+    container_name: app_blue
+    environment:
+      - RELEASE_ID=${RELEASE_ID_BLUE}
+      - PORT=${PORT}
+    ports:
+      - "8081:${PORT}"  # Map host 8081 to container PORT
+    restart: always
+
+  app_green:
+    image: ${GREEN_IMAGE}
+    container_name: app_green
+    environment:
+      - RELEASE_ID=${RELEASE_ID_GREEN}
+      - PORT=${PORT}
+    ports:
+      - "8082:${PORT}"  # Map host 8082 to container PORT
+    restart: always
+
+  alert_watcher:
+    build: ./watcher  # updated to correct folder name
+    container_name: alert_watcher
+    volumes:
+      - nginx_logs:/var/log/nginx
+    environment:
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
+      - ERROR_RATE_THRESHOLD=${ERROR_RATE_THRESHOLD}
+      - WINDOW_SIZE=${WINDOW_SIZE}
+      - ALERT_COOLDOWN_SEC=${ALERT_COOLDOWN_SEC}
+    restart: always
+
+volumes:
+  nginx_logs:
+
